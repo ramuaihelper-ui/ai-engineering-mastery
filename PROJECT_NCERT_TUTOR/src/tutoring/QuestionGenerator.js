@@ -9,7 +9,10 @@ class QuestionGenerator {
     this.llm = new ChatOllama({
       model: options.model || "kimi-k2.5:cloud",
       baseUrl: options.baseUrl || "http://localhost:11434",
-      temperature: 0.8,
+      temperature: options.llmOptions?.temperature ?? 0.7,
+      // Better generation parameters
+      top_p: 0.95,
+      repeat_penalty: 1.1,
       ...options.llmOptions
     });
     
@@ -134,32 +137,35 @@ class QuestionGenerator {
 
   getMCQPrompt(context, config) {
     return `
-You are creating physics questions for Class 11 NCERT students.
+You are an expert physics teacher creating high-quality exam questions for Class 11 NCERT students.
 
 Content: ${context}
 
-Create ONE multiple choice question with:
-- Clear question text
-- 4 options (A, B, C, D)
-- Only ONE correct answer
-- 3 plausible distractors
-- Brief explanation of why answer is correct
-- Difficulty: ${this.getRandomElement(["easy", "medium", "hard"])}
+Create ONE sophisticated multiple choice question that:
+- Tests DEEP conceptual understanding, not just recall
+- Requires application of physics principles
+- Has 4 options with subtle distractors based on common misconceptions
+- Is challenging but fair for Class 11 level
+- Uses real-world context where possible
 
-Format as JSON:
+Difficulty: ${this.getRandomElement(["easy", "medium", "hard"])}
+
+IMPORTANT - Create JSON in this EXACT format:
 {
-  "question": "question text?",
-  "options": ["Option A", "Option B", "Option C", "Option D"],
-  "correctAnswer": 0, // index 0-3
-  "explanation": "why this is correct...",
-  "difficulty": "easy|medium|hard",
-  "bloomsLevel": "remember|understand|apply|analyze",
-  "conceptTested": "name of concept"
-
-${config.includeHints ? ',"hintLevel1": "vague hint...", "hintLevel2": "more specific..."' : ''}
+  "question": "Clear, contextualized question text?",
+  "options": ["Option A - distractor based on common error", "Option B - subtle distractor", "Option C - correct answer", "Option D - plausible distractor"],
+  "correctAnswer": 2,
+  "explanation": "Detailed explanation of why correct answer is right and why others are wrong, referencing specific physics principles",
+  "difficulty": "medium",
+  "bloomsLevel": "analyze",
+  "conceptTested": "Specific concept name",
+  "commonMisconceptions": ["misconception option A addresses", "misconception option B addresses"],
+  "hintLevel1": "Vague hint pointing to the principle",
+  "hintLevel2": "More specific - identifies the approach",
+  "hintLevel3": "Nearly gives it away - mentions the specific formula or step"
 }
 
-Make question conceptual, not just formula recall.`;
+Make this an EXAM-QUALITY question that NCERT students would see in JEE/NEET prep. Be sophisticated. Avoid generic questions.`;
   }
 
   getNumericalPrompt(context, config) {

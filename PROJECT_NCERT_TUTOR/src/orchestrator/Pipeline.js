@@ -9,10 +9,12 @@ import QuestionGenerator from "../tutoring/QuestionGenerator.js";
 import SocraticTutor from "../tutoring/SocraticTutor.js";
 import logger from "../utils/logger.js";
 
+import { getModelConfig, checkModelAvailability } from "../config/modelUpgrades.js";
+
 /**
  * NCERTPipeline - Complete ingestion and tutoring system
- * 
- * Pipeline:
+ * NOW WITH MODEL UPGRADES!
+ */
  * 1. Load PDF → DocumentProcessor
  * 2. Chunk by concepts → ConceptChunker
  * 3. Generate embeddings → OllamaEmbeddings
@@ -22,15 +24,23 @@ import logger from "../utils/logger.js";
  */
 class NCERTPipeline {
   constructor(options = {}) {
+    // Get upgraded model configuration
+    const modelConfig = getModelConfig();
+    
     this.config = {
       chromaUrl: options.chromaUrl || "http://localhost:8000",
       ollamaUrl: options.ollamaUrl || "http://localhost:11434",
       embeddingModel: options.embeddingModel || "nomic-embed-text:latest",
-      llmModel: options.llmModel || "kimi-k2.5:cloud",
-      chunkSize: options.chunkSize || 1500
+      llmModel: options.llmModel || modelConfig.llm,
+      fastLlmModel: options.fastLlmModel || modelConfig.fastLlm,
+      chunkSize: options.chunkSize || 1500,
+      // Temperature settings from upgrade config
+      llmTemperature: modelConfig.temperature,
+      questionTemperature: modelConfig.questionTemp,
+      tutoringTemperature: modelConfig.tutoringTemp
     };
 
-    // Components
+    // Components with upgraded models
     this.documentProcessor = new DocumentProcessor();
     this.conceptChunker = new ConceptChunker({ chunkSize: this.config.chunkSize });
     
@@ -41,17 +51,32 @@ class NCERTPipeline {
 
     this.questionGenerator = new QuestionGenerator({
       model: this.config.llmModel,
-      baseUrl: this.config.ollamaUrl
+      baseUrl: this.config.ollamaUrl,
+      llmOptions: {
+        temperature: this.config.questionTemperature
+      }
     });
 
     this.tutor = new SocraticTutor({
       model: this.config.llmModel,
-      baseUrl: this.config.ollamaUrl
+      baseUrl: this.config.ollamaUrl,
+      llmOptions: {
+        temperature: this.config.tutoringTemperature
+      }
     });
 
     // State
     this.vectorStore = null;
     this.currentCollection = null;
+    this.modelStatus = null;
+  }
+
+  /**
+   * Check and report model status
+   */
+  async checkModels() {
+    this.modelStatus = await checkModelAvailability(this.config.ollamaUrl);
+    return this.modelStatus;
   }
 
   /**
@@ -170,13 +195,15 @@ class NCERTPipeline {
   }
 
   /**
-   * Get full pipeline status
+   * Get full pipeline status with model info
    */
   getStatus() {
     return {
       currentCollection: this.currentCollection,
       hasContext: !!this.vectorStore,
-      config: this.config
+      config: this.config,
+      modelStatus: this.modelStatus,
+      tier: require('../config/modelUpgrades.js').activeTier
     };
   }
 }
