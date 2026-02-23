@@ -1,7 +1,7 @@
 // Production-grade Concept-Extracting Text Splitter
 // Purpose: Split text by concepts, not just by characters
 
-import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
+import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import logger from "../utils/logger.js";
 
 /**

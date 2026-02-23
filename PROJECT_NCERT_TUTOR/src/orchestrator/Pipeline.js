@@ -1,13 +1,13 @@
 // Main Pipeline Orchestrator
 // Coordinates: PDF → Chunks → Embeddings → Questions → Tutoring
 
-import DocumentProcessor from "./pipeline/DocumentProcessor.js";
-import ConceptChunker from "./pipeline/ConceptChunker.js";
+import DocumentProcessor from "../pipeline/DocumentProcessor.js";
+import ConceptChunker from "../pipeline/ConceptChunker.js";
 import { OllamaEmbeddings } from "@langchain/ollama";
-import { Chroma } from "@langchain/community/vectorstores/chroma";
-import QuestionGenerator from "./tutoring/QuestionGenerator.js";
-import SocraticTutor from "./tutoring/SocraticTutor.js";
-import logger from "./utils/logger.js";
+import SimpleMemoryVectorStore from "../vectorstore/SimpleMemoryVectorStore.js";
+import QuestionGenerator from "../tutoring/QuestionGenerator.js";
+import SocraticTutor from "../tutoring/SocraticTutor.js";
+import logger from "../utils/logger.js";
 
 /**
  * NCERTPipeline - Complete ingestion and tutoring system
@@ -78,13 +78,9 @@ class NCERTPipeline {
       logger.info("Creating embeddings...");
       const embedStart = Date.now();
       
-      this.vectorStore = await Chroma.fromDocuments(
+      this.vectorStore = await SimpleMemoryVectorStore.fromDocuments(
         chunks,
-        this.embeddings,
-        {
-          collectionName,
-          url: this.config.chromaUrl
-        }
+        this.embeddings
       );
       
       this.currentCollection = collectionName;

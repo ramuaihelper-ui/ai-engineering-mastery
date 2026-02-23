@@ -25,11 +25,11 @@ class QuestionGenerator {
   }
 
   /**
-   * Generate questions from document chunks
+   * Generate questions from document chunks - PARALLEL BATCH MODE
    */
   async generateFromChunks(chunks, options = {}) {
     const config = { ...this.defaultConfig, ...options };
-    logger.info(`Generating ${config.numQuestions} questions...`);
+    logger.info(`Generating ${config.numQuestions} questions in PARALLEL BATCH...`);
 
     // Group chunks by concept for diverse questions
     const groupedByConcept = this.groupByConcept(chunks);
@@ -37,10 +37,13 @@ class QuestionGenerator {
     const questions = [];
     const generatedConcepts = [];
 
+    // Build all question requests first (don't call LLM yet)
+    const questionRequests = [];
+    
     for (const conceptType of config.types) {
       const count = Math.ceil(config.numQuestions / config.types.length);
       
-      for (let i = 0; i < count && questions.length < config.numQuestions; i++) {
+      for (let i = 0; i < count && questionRequests.length < config.numQuestions; i++) {
         // Select relevant chunks
         const relevantChunks = this.selectRelevantChunks(
           groupedByConcept, 
@@ -50,21 +53,50 @@ class QuestionGenerator {
         
         if (relevantChunks.length === 0) break;
 
-        // Generate question
-        const question = await this.generateQuestion(
-          relevantChunks,
-          conceptType,
-          config
-        );
+        // Queue the question generation
+        questionRequests.push({
+          chunks: relevantChunks,
+          type: conceptType,
+          config,
+          index: questionRequests.length + 1
+        });
+      }
+    }
 
-        if (question) {
-          questions.push(question);
-          generatedConcepts.push(...relevantChunks[0].metadata.concepts);
+    // FIRE ALL LLM CALLS IN PARALLEL
+    logger.info(`Firing ${questionRequests.length} LLM calls in parallel...`);
+    const startTime = Date.now();
+    
+    const questionPromises = questionRequests.map(req => 
+      this.generateQuestion(req.chunks, req.type, req.config)
+        .then(q => {
+          logger.info(`Generated question ${req.index}/${questionRequests.length} [${req.type.toUpperCase()}]`);
+          return q;
+        })
+        .catch(err => {
+          logger.error(`Failed question ${req.index}: ${err.message}`);
+          return null;
+        })
+    );
+
+    // Wait for ALL to complete
+    const results = await Promise.all(questionPromises);
+    const elapsed = Date.now() - startTime;
+    
+    // Filter out failures and add to questions
+    for (let i = 0; i < results.length; i++) {
+      const question = results[i];
+      if (question) {
+        questions.push(question);
+        // Track concepts from the request that generated this
+        const req = questionRequests[i];
+        if (req && req.chunks[0]) {
+          generatedConcepts.push(...(req.chunks[0].metadata.concepts || []));
         }
       }
     }
 
-    logger.success(`Generated ${questions.length} questions`);
+    logger.success(`Generated ${questions.length} questions in ${elapsed}ms (parallel batch)`);
     return {
       questions,
       summary: {
