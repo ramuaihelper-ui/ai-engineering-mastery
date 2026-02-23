@@ -471,7 +471,7 @@ export default function ReviewMode({ currentSubject, currentChapter }) {
         </div>
 
         {/* Hints */}
-        <{!showExplanation && (
+        {!showExplanation && (
           <div className="mt-6 space-y-3">
             <div className="flex items-center space-x-2 text-slate-400 mb-2">
               <Lightbulb className="w-4 h-4" />
@@ -508,7 +508,7 @@ export default function ReviewMode({ currentSubject, currentChapter }) {
         )}
 
         {/* Explanation */}
-        <{showExplanation && (
+        {showExplanation && (
           <div className="mt-8 p-6 rounded-2xl bg-green-500/10 border border-green-500/30">
             <div className="flex items-start space-x-3">
               <CheckCircle2 className={`w-6 h-6 flex-shrink-0 ${
@@ -526,7 +526,7 @@ export default function ReviewMode({ currentSubject, currentChapter }) {
         )}
 
         {/* Navigation */}
-        <<div className="flex items-center justify-between mt-8 pt-6 border-t border-white/10">
+        <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/10">
           <button
             onClick={handlePrev}
             disabled={currentQuestion === 0}

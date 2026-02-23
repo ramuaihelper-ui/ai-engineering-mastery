@@ -328,8 +328,7 @@ export default function ChapterViewer({ currentSubject, currentChapter, setCurre
               to="/tutor/8"
               className="question-card rounded-2xl p-6 card-hover group"
             >
-              <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform"
-003e
+              <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                 <Target className="w-6 h-6 text-green-400" />
               </div>
               <h3 className="text-white font-semibold mb-1">Tutoring</h3>
